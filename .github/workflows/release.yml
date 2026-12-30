@@ -1,0 +1,36 @@
+# Push a tag such as v1.0.0 to build the .exe and prepare a draft release.
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14'
+      - name: Check that the tag matches VERSION
+        shell: bash
+        run: grep -qx "VERSION = '${GITHUB_REF_NAME#v}'" <(tr -d '\r' < trainer.py)
+      - run: python tests/test_trainer.py
+      - run: python -m pip install -r requirements-build.txt
+      - run: pyinstaller --noconfirm trainer.spec
+      - run: python tests/test_exe.py dist/BackyardFootballTrainer.exe
+      - name: Checksum
+        shell: bash
+        run: cd dist && sha256sum BackyardFootballTrainer.exe > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/BackyardFootballTrainer.exe
+      - name: Draft release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/BackyardFootballTrainer.exe dist/SHA256SUMS.txt --draft --verify-tag --generate-notes
