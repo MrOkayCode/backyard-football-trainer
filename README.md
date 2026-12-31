@@ -2,7 +2,7 @@
 
 *apologies for the very Claude vernacular*
 
-Trainer for the original Backyard Football from 1999 (the one on Steam). Windows only, offline games only. Sibling of my [Backyard Baseball trainer](https://github.com/MrOkayCode/backyard-baseball-trainer).
+Trainer for the original Backyard Football from 1999 (the one on Steam). Windows only, offline games only. Everything's been tested in the real game. Sibling of my [Backyard Baseball trainer](https://github.com/MrOkayCode/backyard-baseball-trainer).
 
 ![screenshot](docs/screenshot.png)
 
@@ -73,7 +73,6 @@ gh attestation verify BackyardFootballTrainer.exe --repo MrOkayCode/backyard-foo
 
 ## Known issues
 
-- Stat editing works in the real Steam game. The other buttons pass their tests against a fake game but haven't been properly checked in the real one. If something's off, open an issue
 - In a season, the game saves the score, your leftover power-ups and your custom kids. Undo your edits to custom kids if you don't want to keep them
 - Other stat edits only last until you go back to the title screen
 - It's supposed to turn itself off in online games, but that's untested. Don't use it online, don't be that guy
