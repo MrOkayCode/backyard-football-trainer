@@ -13,6 +13,7 @@ Trainer for the original Backyard Football from 1999 (the one on Steam). Windows
 - Move the ball
 - Freeze the clock
 - Give yourself power-ups (Sonic Boom, Hocus Pocus, Cough Drop, etc.), or never run out of them
+- Drag an edge or corner to make the window bigger or smaller. It remembers the size
 - Looks like Windows XP
 
 ![player stats](docs/stats.png)
@@ -41,7 +42,7 @@ It hooks in once you're on the field, so it doesn't matter if you open the game 
 
 These are global, so they won't work in your other programs while the trainer is open. To change them, edit `HOTKEYS` at the top of `trainer.py`.
 
-A low beep means it didn't work, usually because a play is being decided. You can turn the beeps off in the options. That gets saved to a small `trainer-settings.json` next to the trainer.
+A low beep means it didn't work, usually because a play is being decided. You can turn the beeps off in the options. That and the window size get saved to a small `trainer-settings.json` next to the trainer.
 
 ## What the stats do
 

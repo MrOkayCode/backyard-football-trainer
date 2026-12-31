@@ -118,7 +118,7 @@ try:
     assert app.heads['score1']['text'] == 'YOU (ball)' and app.nums['ball']['text'] == 'Own 20' and app.nums['clock']['text'] == '0:45'
     press(5); assert app.freeze.get(); put(F.CLOCK, 880); spin(0.3); assert V(F.CLOCK) == 900
     press(5); put(F.CLOCK, 880); spin(0.3); assert V(F.CLOCK) == 880 and not app.freeze.get() and len(beeped) == 6
-    app.beeps.set(False); app.bump('clock', 1); assert len(beeped) == 6 and T.load_settings() == {'beeps': False}
+    app.beeps.set(False); app.bump('clock', 1); assert len(beeped) == 6 and T.load_settings() == {'beeps': False, 'size': 1}
     app.act(lambda x: x.add_powerup(603), True); app.act(lambda x: x.add_powerup(651), True); app.endless.set(True); spin(0.3)
     use(17); spin(0.3); assert app.uses[603]['text'] == 1 and row(a1, 17) == (0, 603, 0)
     app.edit_stats(); ed = app.editor; spin(0.3)
@@ -134,6 +134,36 @@ try:
         spin(0.5)
         for n, w in (('main', app.root), ('editor', ed.win)):
             ImageGrab.grab(window=int(w.wm_frame(), 16)).save(os.path.join(sys.argv[1], n + '.png'))
+    # resizing: drag the corner, an edge, and past both limits; back at 1 everything is where it started
+    class At:
+        def __init__(self, x, y, w): self.x, self.y, self.x_root, self.y_root = x, y, x + w.winfo_x(), y + w.winfo_y()
+    def pull(win, x, y, dx, dy):
+        a, b = At(x, y, win.win), At(x, y, win.win); b.x_root += dx; b.y_root += dy
+        win.grab(a); win.drag(b); win.drag(b); win.let_go(b); spin(0.2)
+    place = lambda c: {i: ([round(v, 3) for v in c.coords(i)], float(c.itemcget(i, 'width')) if c.type(i) not in ('image', 'window') else 0) for i in c.find_all()}
+    for win in (app.x, ed.x):
+        first, size = place(win.c), lambda: (win.win.winfo_width(), win.win.winfo_height())
+        assert size() == (win.w, win.h)
+        a = At(win.w - 3, 100, win.win); win.grab(a); t0 = time.time()
+        for i in range(60): a.x_root += 4; win.drag(a); win.catch_up(); win.win.update()
+        print(f'dragging: {(time.time() - t0) / 60 * 1000:.0f} ms a step')
+        if len(sys.argv) > 1: ImageGrab.grab(window=int(win.win.wm_frame(), 16)).save(os.path.join(sys.argv[1], f'drag{win.w}.png'))
+        a.x_root -= 240; win.drag(a); win.let_go(a); spin(0.2); assert win.photo is None and win.f == 1 and size() == (win.w, win.h) and place(win.c) == first
+        pull(win, win.w - 3, win.h - 3, win.w // 2, 0); assert abs(win.f - 1.5) < .01 and size() == (round(win.w * win.f), round(win.h * win.f))
+        assert all(w.winfo_width() == w.winfo_reqwidth() for w, _ in win.widgets if hasattr(w, 'zoom'))
+        if len(sys.argv) > 1:
+            win.win.lift(); spin(0.5); ImageGrab.grab(window=int(win.win.wm_frame(), 16)).save(os.path.join(sys.argv[1], f'big{win.w}.png'))
+        right = win.win.winfo_x() + size()[0]; pull(win, 1, 200, 200, 0); assert win.f < 1.5 and abs(win.win.winfo_x() + size()[0] - right) <= 1
+        for x, y, dx, dy in ((200, 1, 0, -60), (1, 1, -60, 0), (-2, 1, -60, 60), (-2, 1, 40, 0)):      # top edge and corners
+            was, low = win.f, win.win.winfo_y() + size()[1]; left = win.win.winfo_x()
+            pull(win, x % size()[0], y, dx, dy); assert win.f != was and abs(win.win.winfo_y() + size()[1] - low) <= 1 and (x == 1 or win.win.winfo_x() == left)
+        pull(win, 200, size()[1] - 1, 0, 9999); assert size()[0] <= win.win.winfo_screenwidth() and size()[1] <= win.win.winfo_screenheight()
+        pull(win, size()[0] - 1, 200, -9999, 0); assert win.f == win.SMALLEST
+        if len(sys.argv) > 1:
+            win.win.lift(); spin(0.5); ImageGrab.grab(window=int(win.win.wm_frame(), 16)).save(os.path.join(sys.argv[1], f'small{win.w}.png'))
+        if win is app.x: assert T.load_settings()['size'] == .75
+        t0 = time.time(); win.resize(1.4); win.win.update(); print(f'redraw: {time.time() - t0:.3f} s')
+        win.resize(1); spin(0.2); assert place(win.c) == first and size() == (win.w, win.h)
     ed.team_undo.invoke(); assert stats() == old
     tput(1, F.T_PLAYBOOK, 0); spin(0.3); assert app.session and app.nums['down']['text'] == '-' and app.endless.get()
     ed.apply(); print('editor off the field:', ed.msg['text']); tput(1, F.T_PLAYBOOK, book); spin(0.3)

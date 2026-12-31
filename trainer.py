@@ -12,7 +12,7 @@ from ctypes import wintypes as wt
 import finder as F
 import xp
 
-VERSION = '1.0.0'
+VERSION = '1.1.0'
 TITLE = 'Backyard Football trainer'
 # Created next to the program the first time you change an option
 SETTINGS = os.path.join(os.path.dirname(os.path.abspath(sys.executable if getattr(sys, 'frozen', False) else __file__)),
@@ -321,9 +321,11 @@ class Session:
 def load_settings():
     try:
         with open(SETTINGS, encoding='utf-8') as f:
-            return {'beeps': json.load(f).get('beeps') is not False}
+            got = json.load(f)
+        size = got.get('size', 1)
+        return {'beeps': got.get('beeps') is not False, 'size': size if type(size) in (int, float) and .1 < size < 10 else 1}
     except (OSError, ValueError, AttributeError):
-        return {'beeps': True}
+        return {'beeps': True, 'size': 1}
 
 
 def save_settings(values):
@@ -390,10 +392,12 @@ class StatEditor:
                       text='Edits last until the title screen. Your season saves custom kids: undo those first.')
         x.taskbar(x.h - 34, 34)
         self.msg = xp.CanvasText(c, 14, x.h - 16, '', anchor='w', font=xp.FONT, fill='#FFFFFF')
+        x.resize(app.x.f)
+        self.x, wide = x, round(x.w * x.f)
         r = app.root
         left = r.winfo_x() + r.winfo_width() + 8
-        if left + x.w > r.winfo_screenwidth() and r.winfo_x() < r.winfo_screenwidth():
-            left = max(0, r.winfo_x() - x.w - 8)
+        if left + wide > r.winfo_screenwidth() and r.winfo_x() < r.winfo_screenwidth():
+            left = max(0, r.winfo_x() - wide - 8)
         x.show(left, r.winfo_y())
         self.refresh()
         if self.ids:
@@ -503,15 +507,16 @@ class App:
         x.taskbar(x.h - 34, 34)
         self.editor = None
         x.place(xp.Button(c, 'player stats', self.edit_stats, 112, 30, 'green', '#245DD7', ('Trebuchet MS', -15, 'bold italic')), 2, x.h - 32)
-        self.msg = xp.CanvasText(c, 124, x.h - 16, 'Looking for the game...', anchor='w', width=x.w - 132, font=xp.SMALL, fill='#FFFFFF')
-        x.show((r.winfo_screenwidth() - x.w) // 2, 80, taskbar=True)
+        self.msg = xp.CanvasText(c, 124, x.h - 16, 'Looking for the game...', anchor='w', width=x.w - 146, font=xp.SMALL, fill='#FFFFFF')
+        x.resize(load_settings()['size'])
+        x.resized = self.save_options
+        x.show(int(r.winfo_screenwidth() - x.w * x.f) // 2, int(max(0, min(80, r.winfo_screenheight() - x.h * x.f))), taskbar=True)
         self.tick()
 
     def build_board(self, x):
         """Scoreboard standing on the field."""
         c, top = x.c, xp.TITLE_H
-        self.field = xp.field(x.w - 2 * xp.EDGE, 232)
-        c.create_image(xp.EDGE, top, image=self.field, anchor='nw')
+        x.picture(xp.EDGE, top, xp.field(x.w - 2 * xp.EDGE, 232))
         for post in (110, x.w - 122):
             c.create_rectangle(post, top + 204, post + 12, top + 226, fill='#7A5230', outline='#4E3218')
         c.create_rectangle(24, top + 14, x.w - 24, top + 210, fill='#FFFFFF', outline='#0B3D1E')
@@ -558,7 +563,7 @@ class App:
                            'scoreboard.\nIn a season, the game saves the score and any power-ups you have left.')
 
     def save_options(self):
-        if not save_settings({'beeps': self.beeps.get()}):
+        if not save_settings({'beeps': self.beeps.get(), 'size': round(self.x.f, 3)}):
             self.msg['text'] = 'Could not save this option. It lasts until you close the trainer'
 
     def edit_stats(self):

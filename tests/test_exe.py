@@ -8,7 +8,7 @@ window = lambda: u.FindWindowW('TkTopLevel', 'Backyard Football trainer')     # 
 assert not window(), 'close the trainer first'
 fake = subprocess.Popen([sys.executable, os.path.join(here, 'fake_game.py'), '1'], stdout=subprocess.PIPE)
 fake.stdout.readline()
-exe = subprocess.Popen([sys.argv[1], '--pid', str(fake.pid)])
+exe = subprocess.Popen([os.path.abspath(sys.argv[1]), '--pid', str(fake.pid)])
 try:
     end = time.time() + 40
     while not window() and time.time() < end:
